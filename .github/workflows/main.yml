@@ -1,101 +1,141 @@
-name: Build Psych Engine Windows
+# This is a basic workflow to help you get started with Actions
 
+name: Build
+
+# Controls when the action will run. 
 on:
+  # Triggers the workflow on push or pull request events but only for the master branch
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
-    branches: [main]
+    branches: [ main ]
+
+  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-permissions:
-  contents: read
-
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  buildWindows:
-    runs-on: windows-latest
+  # This workflow contains a single job called "build"
+  buildLinux:
+    # The type of runner that the job will run on
+    runs-on: ubuntu-latest
 
+    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - uses: actions/checkout@v2
 
-      - name: Install Haxe
-        uses: krdlab/setup-haxe@master
+      - uses: krdlab/setup-haxe@master
         with:
-          haxe-version: '4.2.5'
-
-      - name: Find Psych Engine Project.xml
-        id: project
-        shell: pwsh
+          haxe-version: 4.2.0
+      # Runs a set of commands using the runners shell
+      - name: Install Haxelib
         run: |
-          $project = Join-Path $env:GITHUB_WORKSPACE "PSYCH ENGINE/FNF-PsychEngine-main/Project.xml"
-
-          if (!(Test-Path $project)) {
-            Write-Host "No se encontro el archivo esperado."
-            Get-ChildItem $env:GITHUB_WORKSPACE -Force
-            throw "Project.xml no encontrado en la ruta indicada."
-          }
-
-          "PROJECT_FILE=$project" >> $env:GITHUB_ENV
-          "PROJECT_DIR=$(Split-Path $project)" >> $env:GITHUB_ENV
-          Write-Host "Proyecto encontrado: $project"
-
-      - name: Configure Haxelib
-        shell: cmd
-        run: haxelib setup C:/haxelib
-
-      - name: Install dependencies
-        shell: cmd
-        run: |
-          haxelib install hxcpp
+          haxelib setup ~/haxelib
+          haxelib install hxcpp > /dev/null
           haxelib install lime
           haxelib install openfl
-          haxelib install flixel
+          haxelib --never install flixel
+          haxelib run lime setup flixel
+          haxelib run lime setup
           haxelib install flixel-tools
           haxelib install flixel-ui
           haxelib install flixel-addons
-          haxelib install hscript
           haxelib install tjson
           haxelib install hxjsonast
-          haxelib install newgrounds
-          haxelib git polymod https://github.com/larsiusprime/polymod.git
           haxelib git linc_luajit https://github.com/AndreiRudenko/linc_luajit
+          haxelib install hscript
           haxelib git hscript-ex https://github.com/ianharrigan/hscript-ex
           haxelib git discord_rpc https://github.com/Aidan63/linc_discord-rpc
           haxelib install hxcpp-debug-server
-          haxelib run lime setup -y
           haxelib list
-
-      - name: Create version
-        shell: pwsh
-        run: '"${{ github.run_id }}" | Set-Content "$env:PROJECT_DIR/VERSION"'
-
-      - name: Compile Psych Engine Windows x64
-        shell: pwsh
-        run: |
-          Set-Location "$env:PROJECT_DIR"
-          haxelib run lime build "$env:PROJECT_FILE" windows -64 --app-version="0.2.7-${{ github.run_id }}"
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "La compilacion de Psych Engine fallo."
-          }
-
-      - name: Verify executable
-        shell: pwsh
-        run: |
-          $output = Join-Path $env:PROJECT_DIR "export/release/windows/bin"
-          $exe = Get-ChildItem $output -Filter "*.exe" -Recurse -File -ErrorAction SilentlyContinue
-
-          if (!$exe) {
-            throw "No se encontro ningun EXE en $output"
-          }
-
-          $exe | ForEach-Object { Write-Host $_.FullName }
-
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+      - name: Create Version Tag
+        run: echo "${{github.run_id}}" > VERSION
+      - name: Compile
+        run: haxelib run lime build Project.xml linux --app-version="4.0.0-${{ github.run_id}}"
+      - name: Publish Artifact
+        uses: actions/upload-artifact@v2.2.4
         with:
-          name: PsychEngine-Windows-x64
-          path: |
-            PSYCH ENGINE/FNF-PsychEngine-main/export/release/windows/bin/**
-          if-no-files-found: error
-          retention-days: 7
+          name: linuxBuild
+          path: 'export/release/linux/bin' 
+  buildWindows:
+    runs-on: windows-latest
+    
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - uses: actions/checkout@v2.3.0
+
+      - uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: 4.2.0
+      # Runs a set of commands using the runners shell
+      - name: Install Haxelib
+        run: |
+          haxelib setup C:/haxelib
+          haxelib install hxcpp > nul
+          haxelib install lime
+          haxelib install openfl
+          haxelib --never install flixel
+          haxelib run lime setup flixel
+          haxelib run lime setup
+          haxelib install flixel-tools
+          haxelib install flixel-ui
+          haxelib install flixel-addons
+          haxelib install tjson
+          haxelib install hxjsonast
+          haxelib git linc_luajit https://github.com/AndreiRudenko/linc_luajit
+          haxelib install hscript 
+          haxelib git hscript-ex https://github.com/ianharrigan/hscript-ex
+          haxelib git discord_rpc https://github.com/Aidan63/linc_discord-rpc
+          haxelib install hxcpp-debug-server
+          haxelib list
+        shell: cmd
+      - name: Create Version Tag
+        run: echo "${{github.run_id}}" > VERSION
+      - name: Compile
+        run: haxelib run lime build windows --app-version="4.0.0-${{ github.run_id}}"
+      - name: Publish Artifact
+        uses: actions/upload-artifact@v2.2.4
+        with:
+          name: windowsBuild
+          path: export/release/windows/bin
+  buildMac:
+    runs-on: macos-latest
+
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - uses: actions/checkout@v2
+
+      - uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: 4.2.0
+      # Runs a set of commands using the runners shell
+      - name: Install Haxelib
+        run: |
+          haxelib setup ~/haxelib
+          haxelib install hxcpp > /dev/null
+          haxelib install lime
+          haxelib install openfl
+          haxelib --never install flixel
+          haxelib run lime setup flixel
+          haxelib run lime setup
+          haxelib install flixel-tools
+          haxelib install flixel-ui
+          haxelib install flixel-addons
+          haxelib install tjson
+          haxelib install hxjsonast
+          haxelib git linc_luajit https://github.com/AndreiRudenko/linc_luajit
+          haxelib install hscript
+          haxelib git hscript-ex https://github.com/ianharrigan/hscript-ex
+          haxelib git discord_rpc https://github.com/Aidan63/linc_discord-rpc
+          haxelib install hxcpp-debug-server
+          haxelib list
+      - name: Create Version Tag
+        run: echo "${{github.run_id}}" > VERSION
+      - name: Compile
+        run: haxelib run lime build mac --app-version="4.0.0-${{ github.run_id}}"
+      - name: Publish Artifact
+        uses: actions/upload-artifact@v2.2.4
+        with:
+          name: macBuild
+          path: export/release/macos/bin
