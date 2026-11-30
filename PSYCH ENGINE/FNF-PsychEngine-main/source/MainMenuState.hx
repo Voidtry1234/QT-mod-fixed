@@ -1,4 +1,3 @@
-```haxe
 package;
 
 #if desktop
@@ -11,7 +10,6 @@ import flixel.FlxSprite;
 import flixel.FlxCamera;
 import flixel.addons.transition.FlxTransitionableState;
 import flixel.effects.FlxFlicker;
-import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.text.FlxText;
 import flixel.math.FlxMath;
@@ -38,15 +36,10 @@ class MainMenuState extends MusicBeatState
     public static var curSelected:Int = 0;
 
     var curColumn:MainMenuColumn = CENTER;
-    var allowMouse:Bool = true;
-    var timeNotMoving:Float = 0;
 
     var menuItems:FlxTypedGroup<FlxSprite>;
     var leftItem:FlxSprite;
     var rightItem:FlxSprite;
-
-    private var camGame:FlxCamera;
-    private var camAchievement:FlxCamera;
 
     var optionShit:Array<String> = [
         'story_mode',
@@ -61,9 +54,17 @@ class MainMenuState extends MusicBeatState
     var magenta:FlxSprite;
     var camFollow:FlxObject;
     var camFollowPos:FlxObject;
+
+    private var camGame:FlxCamera;
+    private var camAchievement:FlxCamera;
+
     var debugKeys:Array<FlxKey>;
 
     var selectedSomethin:Bool = false;
+
+    var timeNotMoving:Float = 0;
+    var lastMouseX:Float = -1;
+    var lastMouseY:Float = -1;
 
     override function create()
     {
@@ -176,21 +177,25 @@ class MainMenuState extends MusicBeatState
         var item:FlxSprite = new FlxSprite(x, y);
 
         item.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
-
         item.animation.addByPrefix('idle', name + " basic", 24);
         item.animation.addByPrefix('selected', name + " white", 24);
-
         item.animation.play('idle');
+
         item.antialiasing = ClientPrefs.globalAntialiasing;
         item.scrollFactor.set();
         item.updateHitbox();
 
         if (centered)
+        {
             item.screenCenter(X);
-
-        item.ID = centered ? menuItems.length : -1;
-
-        menuItems.add(item);
+            item.ID = menuItems.length;
+            menuItems.add(item);
+        }
+        else
+        {
+            item.ID = -1;
+            add(item);
+        }
 
         return item;
     }
@@ -224,16 +229,20 @@ class MainMenuState extends MusicBeatState
             if (controls.UI_DOWN_P)
                 changeItem(1);
 
-            if (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0 || FlxG.mouse.justPressed)
+            var mouseOverItem:Bool = false;
+
+            if (FlxG.mouse.x != lastMouseX || FlxG.mouse.y != lastMouseY || FlxG.mouse.justPressed)
             {
-                allowMouse = true;
                 FlxG.mouse.visible = true;
                 timeNotMoving = 0;
 
-                var selectedItem:FlxSprite = getSelectedItem();
+                lastMouseX = FlxG.mouse.x;
+                lastMouseY = FlxG.mouse.y;
 
                 if (leftItem != null && FlxG.mouse.overlaps(leftItem))
                 {
+                    mouseOverItem = true;
+
                     if (curColumn != LEFT)
                     {
                         curColumn = LEFT;
@@ -242,6 +251,8 @@ class MainMenuState extends MusicBeatState
                 }
                 else if (rightItem != null && FlxG.mouse.overlaps(rightItem))
                 {
+                    mouseOverItem = true;
+
                     if (curColumn != RIGHT)
                     {
                         curColumn = RIGHT;
@@ -256,12 +267,15 @@ class MainMenuState extends MusicBeatState
 
                         if (FlxG.mouse.overlaps(item))
                         {
+                            mouseOverItem = true;
+
                             if (curColumn != CENTER || curSelected != i)
                             {
                                 curColumn = CENTER;
                                 curSelected = i;
                                 changeItem();
                             }
+
                             break;
                         }
                     }
@@ -273,6 +287,26 @@ class MainMenuState extends MusicBeatState
 
                 if (timeNotMoving > 2)
                     FlxG.mouse.visible = false;
+            }
+
+            // Detectar hover incluso cuando el mouse permanece quieto.
+            if (FlxG.mouse.visible)
+            {
+                if (leftItem != null && FlxG.mouse.overlaps(leftItem))
+                    mouseOverItem = true;
+                else if (rightItem != null && FlxG.mouse.overlaps(rightItem))
+                    mouseOverItem = true;
+                else
+                {
+                    for (item in menuItems)
+                    {
+                        if (FlxG.mouse.overlaps(item))
+                        {
+                            mouseOverItem = true;
+                            break;
+                        }
+                    }
+                }
             }
 
             switch (curColumn)
@@ -312,7 +346,7 @@ class MainMenuState extends MusicBeatState
                 MusicBeatState.switchState(new TitleState());
             }
 
-            if (controls.ACCEPT || (FlxG.mouse.justPressed && allowMouse && FlxG.mouse.visible))
+            if (controls.ACCEPT || (FlxG.mouse.justPressed && mouseOverItem))
             {
                 var item:FlxSprite = getSelectedItem();
                 var option:String = getSelectedOption();
@@ -356,6 +390,12 @@ class MainMenuState extends MusicBeatState
                     if (spr != item)
                         FlxTween.tween(spr, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
                 });
+
+                if (leftItem != null && leftItem != item)
+                    FlxTween.tween(leftItem, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
+
+                if (rightItem != null && rightItem != item)
+                    FlxTween.tween(rightItem, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
             }
 
             #if desktop
@@ -444,4 +484,3 @@ class MainMenuState extends MusicBeatState
         FlxG.sound.play(Paths.sound('scrollMenu'));
     }
 }
-```
