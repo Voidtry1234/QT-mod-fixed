@@ -1,8 +1,10 @@
+```haxe
 package;
 
 #if desktop
 import Discord.DiscordClient;
 #end
+
 import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.FlxSprite;
@@ -23,279 +25,423 @@ import flixel.input.keyboard.FlxKey;
 
 using StringTools;
 
+enum MainMenuColumn
+{
+    LEFT;
+    CENTER;
+    RIGHT;
+}
+
 class MainMenuState extends MusicBeatState
 {
-	public static var psychEngineVersion:String = '0.5.1'; //This is also used for Discord RPC
-	public static var curSelected:Int = 0;
+    public static var psychEngineVersion:String = '0.5.1';
+    public static var curSelected:Int = 0;
 
-	var menuItems:FlxTypedGroup<FlxSprite>;
-	private var camGame:FlxCamera;
-	private var camAchievement:FlxCamera;
-	
-	var optionShit:Array<String> = [
-		'story_mode',
-		'freeplay',
-		//#if MODS_ALLOWED 'mods', #end
-		#if ACHIEVEMENTS_ALLOWED 'awards', #end
-		'credits',
-		//#if !switch 'donate', #end
-		'options'
-	];
+    var curColumn:MainMenuColumn = CENTER;
+    var allowMouse:Bool = true;
+    var timeNotMoving:Float = 0;
 
-	var magenta:FlxSprite;
-	var camFollow:FlxObject;
-	var camFollowPos:FlxObject;
-	var debugKeys:Array<FlxKey>;
+    var menuItems:FlxTypedGroup<FlxSprite>;
+    var leftItem:FlxSprite;
+    var rightItem:FlxSprite;
 
-	override function create()
-	{
-		#if desktop
-		// Updating Discord Rich Presence
-		DiscordClient.changePresence("In the Menus", null);
-		#end
-		debugKeys = ClientPrefs.copyKey(ClientPrefs.keyBinds.get('debug_1'));
+    private var camGame:FlxCamera;
+    private var camAchievement:FlxCamera;
 
-		camGame = new FlxCamera();
-		camAchievement = new FlxCamera();
-		camAchievement.bgColor.alpha = 0;
+    var optionShit:Array<String> = [
+        'story_mode',
+        'freeplay',
+        #if MODS_ALLOWED 'mods', #end
+        'credits'
+    ];
 
-		FlxG.cameras.reset(camGame);
-		FlxG.cameras.add(camAchievement);
-		FlxCamera.defaultCameras = [camGame];
+    var leftOption:String = #if ACHIEVEMENTS_ALLOWED 'achievements' #else null #end;
+    var rightOption:String = 'options';
 
-		transIn = FlxTransitionableState.defaultTransIn;
-		transOut = FlxTransitionableState.defaultTransOut;
+    var magenta:FlxSprite;
+    var camFollow:FlxObject;
+    var camFollowPos:FlxObject;
+    var debugKeys:Array<FlxKey>;
 
-		persistentUpdate = persistentDraw = true;
+    var selectedSomethin:Bool = false;
 
-		var yScroll:Float = Math.max(0.25 - (0.05 * (optionShit.length - 4)), 0.1);
-		var bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
-		bg.scrollFactor.set(0, yScroll);
-		bg.setGraphicSize(Std.int(bg.width * 1.175));
-		bg.updateHitbox();
-		bg.screenCenter();
-		bg.antialiasing = ClientPrefs.globalAntialiasing;
-		add(bg);
+    override function create()
+    {
+        #if desktop
+        DiscordClient.changePresence("In the Menus", null);
+        #end
 
-		camFollow = new FlxObject(0, 0, 1, 1);
-		camFollowPos = new FlxObject(0, 0, 1, 1);
-		add(camFollow);
-		add(camFollowPos);
+        debugKeys = ClientPrefs.copyKey(ClientPrefs.keyBinds.get('debug_1'));
 
-		magenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
-		magenta.scrollFactor.set(0, yScroll);
-		magenta.setGraphicSize(Std.int(magenta.width * 1.175));
-		magenta.updateHitbox();
-		magenta.screenCenter();
-		magenta.visible = false;
-		magenta.antialiasing = ClientPrefs.globalAntialiasing;
-		magenta.color = 0xFFfd719b;
-		add(magenta);
-		
-		// magenta.scrollFactor.set();
+        camGame = new FlxCamera();
+        camAchievement = new FlxCamera();
+        camAchievement.bgColor.alpha = 0;
 
-		menuItems = new FlxTypedGroup<FlxSprite>();
-		add(menuItems);
+        FlxG.cameras.reset(camGame);
+        FlxG.cameras.add(camAchievement);
+        FlxCamera.defaultCameras = [camGame];
 
-		var scale:Float = 1;
-		/*if(optionShit.length > 6) {
-			scale = 6 / optionShit.length;
-		}*/
+        transIn = FlxTransitionableState.defaultTransIn;
+        transOut = FlxTransitionableState.defaultTransOut;
 
-		for (i in 0...optionShit.length)
-		{
-			var offset:Float = 108 - (Math.max(optionShit.length, 4) - 4) * 80;
-			var menuItem:FlxSprite = new FlxSprite(0, (i * 140)  + offset);
-			menuItem.scale.x = scale;
-			menuItem.scale.y = scale;
-			menuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_' + optionShit[i]);
-			menuItem.animation.addByPrefix('idle', optionShit[i] + " basic", 24);
-			menuItem.animation.addByPrefix('selected', optionShit[i] + " white", 24);
-			menuItem.animation.play('idle');
-			menuItem.ID = i;
-			menuItem.screenCenter(X);
-			menuItems.add(menuItem);
-			var scr:Float = (optionShit.length - 4) * 0.135;
-			if(optionShit.length < 6) scr = 0;
-			menuItem.scrollFactor.set(0, scr);
-			menuItem.antialiasing = ClientPrefs.globalAntialiasing;
-			//menuItem.setGraphicSize(Std.int(menuItem.width * 0.58));
-			menuItem.updateHitbox();
-		}
+        persistentUpdate = persistentDraw = true;
 
-		FlxG.camera.follow(camFollowPos, null, 1);
+        var yScroll:Float = Math.max(0.25 - (0.05 * (optionShit.length - 4)), 0.1);
 
-		var versionShit:FlxText = new FlxText(12, FlxG.height - 44, 0, "Psych Engine v" + psychEngineVersion, 12);
-		versionShit.scrollFactor.set();
-		versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		add(versionShit);
+        var bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
+        bg.scrollFactor.set(0, yScroll);
+        bg.setGraphicSize(Std.int(bg.width * 1.175));
+        bg.updateHitbox();
+        bg.screenCenter();
+        bg.antialiasing = ClientPrefs.globalAntialiasing;
+        add(bg);
 
-		var versionShit:FlxText = new FlxText(12, FlxG.height - 24, 0, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
-		versionShit.scrollFactor.set();
-		versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		add(versionShit);
+        camFollow = new FlxObject(0, 0, 1, 1);
+        camFollowPos = new FlxObject(0, 0, 1, 1);
+        add(camFollow);
+        add(camFollowPos);
 
-		var qtVersion:FlxText = new FlxText(FlxG.width-215, FlxG.height - 24, 0 , "QT Mod Version - v2.2",12);
-		qtVersion.scrollFactor.set();
-		qtVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		add(qtVersion);
+        magenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
+        magenta.scrollFactor.set(0, yScroll);
+        magenta.setGraphicSize(Std.int(magenta.width * 1.175));
+        magenta.updateHitbox();
+        magenta.screenCenter();
+        magenta.visible = false;
+        magenta.antialiasing = ClientPrefs.globalAntialiasing;
+        magenta.color = 0xFFfd719b;
+        add(magenta);
 
-		// NG.core.calls.event.logEvent('swag').send();
+        menuItems = new FlxTypedGroup<FlxSprite>();
+        add(menuItems);
 
-		changeItem();
+        for (i in 0...optionShit.length)
+        {
+            var offset:Float = 90 + ((4 - optionShit.length) * 70);
+            createMenuItem(optionShit[i], 0, (i * 140) + offset, true);
+        }
 
-		#if ACHIEVEMENTS_ALLOWED
-		Achievements.loadAchievements();
-		var leDate = Date.now();
-		if (leDate.getDay() == 5 && leDate.getHours() >= 18) {
-			var achieveID:Int = Achievements.getAchievementIndex('friday_night_play');
-			if(!Achievements.isAchievementUnlocked(Achievements.achievementsStuff[achieveID][2])) { //It's a friday night. WEEEEEEEEEEEEEEEEEE
-				Achievements.achievementsMap.set(Achievements.achievementsStuff[achieveID][2], true);
-				giveAchievement();
-				ClientPrefs.saveSettings();
-			}
-		}
-		#end
+        if (leftOption != null)
+            leftItem = createMenuItem(leftOption, 60, 490, false);
 
-		super.create();
-	}
+        if (rightOption != null)
+        {
+            rightItem = createMenuItem(rightOption, FlxG.width - 60, 490, false);
+            rightItem.x -= rightItem.width;
+        }
 
-	#if ACHIEVEMENTS_ALLOWED
-	// Unlocks "Freaky on a Friday Night" achievement
-	function giveAchievement() {
-		add(new AchievementObject('friday_night_play', camAchievement));
-		FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
-		trace('Giving achievement "friday_night_play"');
-	}
-	#end
+        FlxG.camera.follow(camFollowPos, null, 1);
 
-	var selectedSomethin:Bool = false;
+        var versionShit:FlxText = new FlxText(12, FlxG.height - 44, 0, "Psych Engine v" + psychEngineVersion, 12);
+        versionShit.scrollFactor.set();
+        versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+        add(versionShit);
 
-	override function update(elapsed:Float)
-	{
-		if (FlxG.sound.music.volume < 0.8)
-		{
-			FlxG.sound.music.volume += 0.5 * FlxG.elapsed;
-		}
+        var fnfVersion:FlxText = new FlxText(12, FlxG.height - 24, 0, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
+        fnfVersion.scrollFactor.set();
+        fnfVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+        add(fnfVersion);
 
-		var lerpVal:Float = CoolUtil.boundTo(elapsed * 7.5, 0, 1);
-		camFollowPos.setPosition(FlxMath.lerp(camFollowPos.x, camFollow.x, lerpVal), FlxMath.lerp(camFollowPos.y, camFollow.y, lerpVal));
+        var qtVersion:FlxText = new FlxText(FlxG.width - 215, FlxG.height - 24, 0, "QT Mod Version - v2.2", 12);
+        qtVersion.scrollFactor.set();
+        qtVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+        add(qtVersion);
 
-		if (!selectedSomethin)
-		{
-			if (controls.UI_UP_P)
-			{
-				FlxG.sound.play(Paths.sound('scrollMenu'));
-				changeItem(-1);
-			}
+        FlxG.mouse.visible = false;
 
-			if (controls.UI_DOWN_P)
-			{
-				FlxG.sound.play(Paths.sound('scrollMenu'));
-				changeItem(1);
-			}
+        changeItem();
 
-			if (controls.BACK)
-			{
-				selectedSomethin = true;
-				FlxG.sound.play(Paths.sound('cancelMenu'));
-				MusicBeatState.switchState(new TitleState());
-			}
+        #if ACHIEVEMENTS_ALLOWED
+        Achievements.loadAchievements();
 
-			if (controls.ACCEPT)
-			{
-				if (optionShit[curSelected] == 'donate')
-				{
-					CoolUtil.browserLoad('https://ninja-muffin24.itch.io/funkin');
-				}
-				else
-				{
-					selectedSomethin = true;
-					FlxG.sound.play(Paths.sound('confirmMenu'));
+        var leDate = Date.now();
 
-					if(ClientPrefs.flashing) FlxFlicker.flicker(magenta, 1.1, 0.15, false);
+        if (leDate.getDay() == 5 && leDate.getHours() >= 18)
+        {
+            var achieveID:Int = Achievements.getAchievementIndex('friday_night_play');
 
-					menuItems.forEach(function(spr:FlxSprite)
-					{
-						if (curSelected != spr.ID)
-						{
-							FlxTween.tween(spr, {alpha: 0}, 0.4, {
-								ease: FlxEase.quadOut,
-								onComplete: function(twn:FlxTween)
-								{
-									spr.kill();
-								}
-							});
-						}
-						else
-						{
-							FlxFlicker.flicker(spr, 1, 0.06, false, false, function(flick:FlxFlicker)
-							{
-								var daChoice:String = optionShit[curSelected];
+            if (achieveID >= 0 && !Achievements.isAchievementUnlocked(Achievements.achievementsStuff[achieveID][2]))
+            {
+                Achievements.achievementsMap.set(Achievements.achievementsStuff[achieveID][2], true);
+                giveAchievement();
+                ClientPrefs.saveSettings();
+            }
+        }
+        #end
 
-								switch (daChoice)
-								{
-									case 'story_mode':
-										MusicBeatState.switchState(new StoryMenuState());
-									case 'freeplay':
-										MusicBeatState.switchState(new FreeplayState());
-									#if MODS_ALLOWED
-									case 'mods':
-										MusicBeatState.switchState(new ModsMenuState());
-									#end
-									case 'awards':
-										MusicBeatState.switchState(new AchievementsMenuState());
-									case 'credits':
-										MusicBeatState.switchState(new CreditsState());
-									case 'options':
-										LoadingState.loadAndSwitchState(new options.OptionsState());
-								}
-							});
-						}
-					});
-				}
-			}
-			#if desktop
-			else if (FlxG.keys.anyJustPressed(debugKeys))
-			{
-				selectedSomethin = true;
-				MusicBeatState.switchState(new MasterEditorMenu());
-			}
-			#end
-		}
+        super.create();
+    }
 
-		super.update(elapsed);
+    function createMenuItem(name:String, x:Float, y:Float, centered:Bool):FlxSprite
+    {
+        var item:FlxSprite = new FlxSprite(x, y);
 
-		menuItems.forEach(function(spr:FlxSprite)
-		{
-			spr.screenCenter(X);
-		});
-	}
+        item.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
 
-	function changeItem(huh:Int = 0)
-	{
-		curSelected += huh;
+        item.animation.addByPrefix('idle', name + " basic", 24);
+        item.animation.addByPrefix('selected', name + " white", 24);
 
-		if (curSelected >= menuItems.length)
-			curSelected = 0;
-		if (curSelected < 0)
-			curSelected = menuItems.length - 1;
+        item.animation.play('idle');
+        item.antialiasing = ClientPrefs.globalAntialiasing;
+        item.scrollFactor.set();
+        item.updateHitbox();
 
-		menuItems.forEach(function(spr:FlxSprite)
-		{
-			spr.animation.play('idle');
-			spr.updateHitbox();
+        if (centered)
+            item.screenCenter(X);
 
-			if (spr.ID == curSelected)
-			{
-				spr.animation.play('selected');
-				var add:Float = 0;
-				if(menuItems.length > 4) {
-					add = menuItems.length * 8;
-				}
-				camFollow.setPosition(spr.getGraphicMidpoint().x, spr.getGraphicMidpoint().y - add);
-				spr.centerOffsets();
-			}
-		});
-	}
+        item.ID = centered ? menuItems.length : -1;
+
+        menuItems.add(item);
+
+        return item;
+    }
+
+    #if ACHIEVEMENTS_ALLOWED
+    function giveAchievement()
+    {
+        add(new AchievementObject('friday_night_play', camAchievement));
+        FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
+        trace('Giving achievement "friday_night_play"');
+    }
+    #end
+
+    override function update(elapsed:Float)
+    {
+        if (FlxG.sound.music.volume < 0.8)
+            FlxG.sound.music.volume += 0.5 * FlxG.elapsed;
+
+        var lerpVal:Float = CoolUtil.boundTo(elapsed * 7.5, 0, 1);
+
+        camFollowPos.setPosition(
+            FlxMath.lerp(camFollowPos.x, camFollow.x, lerpVal),
+            FlxMath.lerp(camFollowPos.y, camFollow.y, lerpVal)
+        );
+
+        if (!selectedSomethin)
+        {
+            if (controls.UI_UP_P)
+                changeItem(-1);
+
+            if (controls.UI_DOWN_P)
+                changeItem(1);
+
+            if (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0 || FlxG.mouse.justPressed)
+            {
+                allowMouse = true;
+                FlxG.mouse.visible = true;
+                timeNotMoving = 0;
+
+                var selectedItem:FlxSprite = getSelectedItem();
+
+                if (leftItem != null && FlxG.mouse.overlaps(leftItem))
+                {
+                    if (curColumn != LEFT)
+                    {
+                        curColumn = LEFT;
+                        changeItem();
+                    }
+                }
+                else if (rightItem != null && FlxG.mouse.overlaps(rightItem))
+                {
+                    if (curColumn != RIGHT)
+                    {
+                        curColumn = RIGHT;
+                        changeItem();
+                    }
+                }
+                else
+                {
+                    for (i in 0...menuItems.length)
+                    {
+                        var item = menuItems.members[i];
+
+                        if (FlxG.mouse.overlaps(item))
+                        {
+                            if (curColumn != CENTER || curSelected != i)
+                            {
+                                curColumn = CENTER;
+                                curSelected = i;
+                                changeItem();
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                timeNotMoving += elapsed;
+
+                if (timeNotMoving > 2)
+                    FlxG.mouse.visible = false;
+            }
+
+            switch (curColumn)
+            {
+                case CENTER:
+                    if (controls.UI_LEFT_P && leftItem != null)
+                    {
+                        curColumn = LEFT;
+                        changeItem();
+                    }
+                    else if (controls.UI_RIGHT_P && rightItem != null)
+                    {
+                        curColumn = RIGHT;
+                        changeItem();
+                    }
+
+                case LEFT:
+                    if (controls.UI_RIGHT_P)
+                    {
+                        curColumn = CENTER;
+                        changeItem();
+                    }
+
+                case RIGHT:
+                    if (controls.UI_LEFT_P)
+                    {
+                        curColumn = CENTER;
+                        changeItem();
+                    }
+            }
+
+            if (controls.BACK)
+            {
+                selectedSomethin = true;
+                FlxG.mouse.visible = false;
+                FlxG.sound.play(Paths.sound('cancelMenu'));
+                MusicBeatState.switchState(new TitleState());
+            }
+
+            if (controls.ACCEPT || (FlxG.mouse.justPressed && allowMouse && FlxG.mouse.visible))
+            {
+                var item:FlxSprite = getSelectedItem();
+                var option:String = getSelectedOption();
+
+                selectedSomethin = true;
+                FlxG.mouse.visible = false;
+
+                FlxG.sound.play(Paths.sound('confirmMenu'));
+
+                if (ClientPrefs.flashing)
+                    FlxFlicker.flicker(magenta, 1.1, 0.15, false);
+
+                FlxFlicker.flicker(item, 1, 0.06, false, false, function(flick:FlxFlicker)
+                {
+                    switch (option)
+                    {
+                        case 'story_mode':
+                            MusicBeatState.switchState(new StoryMenuState());
+
+                        case 'freeplay':
+                            MusicBeatState.switchState(new FreeplayState());
+
+                        #if MODS_ALLOWED
+                        case 'mods':
+                            MusicBeatState.switchState(new ModsMenuState());
+                        #end
+
+                        case 'achievements':
+                            MusicBeatState.switchState(new AchievementsMenuState());
+
+                        case 'credits':
+                            MusicBeatState.switchState(new CreditsState());
+
+                        case 'options':
+                            LoadingState.loadAndSwitchState(new options.OptionsState());
+                    }
+                });
+
+                menuItems.forEach(function(spr:FlxSprite)
+                {
+                    if (spr != item)
+                        FlxTween.tween(spr, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
+                });
+            }
+
+            #if desktop
+            else if (FlxG.keys.anyJustPressed(debugKeys))
+            {
+                selectedSomethin = true;
+                FlxG.mouse.visible = false;
+                MusicBeatState.switchState(new MasterEditorMenu());
+            }
+            #end
+        }
+
+        super.update(elapsed);
+
+        menuItems.forEach(function(spr:FlxSprite)
+        {
+            spr.screenCenter(X);
+        });
+    }
+
+    function getSelectedItem():FlxSprite
+    {
+        switch (curColumn)
+        {
+            case CENTER:
+                return menuItems.members[curSelected];
+
+            case LEFT:
+                return leftItem;
+
+            case RIGHT:
+                return rightItem;
+        }
+    }
+
+    function getSelectedOption():String
+    {
+        switch (curColumn)
+        {
+            case CENTER:
+                return optionShit[curSelected];
+
+            case LEFT:
+                return leftOption;
+
+            case RIGHT:
+                return rightOption;
+        }
+    }
+
+    function changeItem(change:Int = 0)
+    {
+        if (change != 0)
+            curColumn = CENTER;
+
+        curSelected = FlxMath.wrap(curSelected + change, 0, optionShit.length - 1);
+
+        menuItems.forEach(function(spr:FlxSprite)
+        {
+            spr.animation.play('idle');
+            spr.centerOffsets();
+        });
+
+        if (leftItem != null)
+        {
+            leftItem.animation.play('idle');
+            leftItem.centerOffsets();
+        }
+
+        if (rightItem != null)
+        {
+            rightItem.animation.play('idle');
+            rightItem.centerOffsets();
+        }
+
+        var selectedItem:FlxSprite = getSelectedItem();
+
+        selectedItem.animation.play('selected');
+        selectedItem.centerOffsets();
+
+        camFollow.setPosition(
+            selectedItem.getGraphicMidpoint().x,
+            selectedItem.getGraphicMidpoint().y
+        );
+
+        FlxG.sound.play(Paths.sound('scrollMenu'));
+    }
 }
+```
