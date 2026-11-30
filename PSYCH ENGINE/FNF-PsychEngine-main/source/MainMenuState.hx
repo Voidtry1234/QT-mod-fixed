@@ -59,7 +59,6 @@ class MainMenuState extends MusicBeatState
     private var camAchievement:FlxCamera;
 
     var debugKeys:Array<FlxKey>;
-
     var selectedSomethin:Bool = false;
 
     var timeNotMoving:Float = 0;
@@ -73,6 +72,9 @@ class MainMenuState extends MusicBeatState
         #end
 
         debugKeys = ClientPrefs.copyKey(ClientPrefs.keyBinds.get('debug_1'));
+
+        curSelected = 0;
+        curColumn = CENTER;
 
         camGame = new FlxCamera();
         camAchievement = new FlxCamera();
@@ -177,8 +179,21 @@ class MainMenuState extends MusicBeatState
         var item:FlxSprite = new FlxSprite(x, y);
 
         item.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
-        item.animation.addByPrefix('idle', name + " basic", 24);
-        item.animation.addByPrefix('selected', name + " white", 24);
+
+        // Los botones centrales utilizan basic / white.
+        // Achievements y Options utilizan idle / selected.
+        var idlePrefix:String = name + " idle";
+        var selectedPrefix:String = name + " selected";
+
+        if (name == 'story_mode' || name == 'freeplay' || name == 'mods' || name == 'credits')
+        {
+            idlePrefix = name + " basic";
+            selectedPrefix = name + " white";
+        }
+
+        item.animation.addByPrefix('idle', idlePrefix, 24);
+        item.animation.addByPrefix('selected', selectedPrefix, 24);
+
         item.animation.play('idle');
 
         item.antialiasing = ClientPrefs.globalAntialiasing;
@@ -229,57 +244,18 @@ class MainMenuState extends MusicBeatState
             if (controls.UI_DOWN_P)
                 changeItem(1);
 
-            var mouseOverItem:Bool = false;
+            var mouseMoved:Bool = (
+                FlxG.mouse.x != lastMouseX ||
+                FlxG.mouse.y != lastMouseY
+            );
 
-            if (FlxG.mouse.x != lastMouseX || FlxG.mouse.y != lastMouseY || FlxG.mouse.justPressed)
+            if (mouseMoved || FlxG.mouse.justPressed)
             {
                 FlxG.mouse.visible = true;
                 timeNotMoving = 0;
 
                 lastMouseX = FlxG.mouse.x;
                 lastMouseY = FlxG.mouse.y;
-
-                if (leftItem != null && FlxG.mouse.overlaps(leftItem))
-                {
-                    mouseOverItem = true;
-
-                    if (curColumn != LEFT)
-                    {
-                        curColumn = LEFT;
-                        changeItem();
-                    }
-                }
-                else if (rightItem != null && FlxG.mouse.overlaps(rightItem))
-                {
-                    mouseOverItem = true;
-
-                    if (curColumn != RIGHT)
-                    {
-                        curColumn = RIGHT;
-                        changeItem();
-                    }
-                }
-                else
-                {
-                    for (i in 0...menuItems.length)
-                    {
-                        var item = menuItems.members[i];
-
-                        if (FlxG.mouse.overlaps(item))
-                        {
-                            mouseOverItem = true;
-
-                            if (curColumn != CENTER || curSelected != i)
-                            {
-                                curColumn = CENTER;
-                                curSelected = i;
-                                changeItem();
-                            }
-
-                            break;
-                        }
-                    }
-                }
             }
             else
             {
@@ -289,23 +265,50 @@ class MainMenuState extends MusicBeatState
                     FlxG.mouse.visible = false;
             }
 
-            // Detectar hover incluso cuando el mouse permanece quieto.
+            var hoveredItem:FlxSprite = null;
+
             if (FlxG.mouse.visible)
             {
                 if (leftItem != null && FlxG.mouse.overlaps(leftItem))
-                    mouseOverItem = true;
+                    hoveredItem = leftItem;
                 else if (rightItem != null && FlxG.mouse.overlaps(rightItem))
-                    mouseOverItem = true;
+                    hoveredItem = rightItem;
                 else
                 {
                     for (item in menuItems)
                     {
                         if (FlxG.mouse.overlaps(item))
                         {
-                            mouseOverItem = true;
+                            hoveredItem = item;
                             break;
                         }
                     }
+                }
+            }
+
+            if (hoveredItem != null)
+            {
+                if (hoveredItem == leftItem)
+                {
+                    if (curColumn != LEFT)
+                    {
+                        curColumn = LEFT;
+                        changeItem();
+                    }
+                }
+                else if (hoveredItem == rightItem)
+                {
+                    if (curColumn != RIGHT)
+                    {
+                        curColumn = RIGHT;
+                        changeItem();
+                    }
+                }
+                else if (curColumn != CENTER || curSelected != hoveredItem.ID)
+                {
+                    curColumn = CENTER;
+                    curSelected = hoveredItem.ID;
+                    changeItem();
                 }
             }
 
@@ -342,11 +345,12 @@ class MainMenuState extends MusicBeatState
             {
                 selectedSomethin = true;
                 FlxG.mouse.visible = false;
+
                 FlxG.sound.play(Paths.sound('cancelMenu'));
                 MusicBeatState.switchState(new TitleState());
             }
 
-            if (controls.ACCEPT || (FlxG.mouse.justPressed && mouseOverItem))
+            if (controls.ACCEPT || (FlxG.mouse.justPressed && hoveredItem != null))
             {
                 var item:FlxSprite = getSelectedItem();
                 var option:String = getSelectedOption();
@@ -481,6 +485,7 @@ class MainMenuState extends MusicBeatState
             selectedItem.getGraphicMidpoint().y
         );
 
-        FlxG.sound.play(Paths.sound('scrollMenu'));
+        if (change != 0)
+            FlxG.sound.play(Paths.sound('scrollMenu'));
     }
 }
