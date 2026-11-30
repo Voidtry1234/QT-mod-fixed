@@ -16,7 +16,7 @@ class DiscordClient
 	{
 		trace("Discord Client starting...");
 		DiscordRpc.start({
-			clientID: "939084989922959391",
+			clientID: "1576750345072279653",
 			onReady: onReady,
 			onError: onError,
 			onDisconnected: onDisconnected
