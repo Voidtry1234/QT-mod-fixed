@@ -358,7 +358,7 @@ class Paths
 						newBitmap.readable = true;
 					}
 					#if cpp
-					// Atlas enorme: el PNG se decodifico completo en RAM antes de subirlo a la GPU. Limpiar ya, para que el pico no se acumule con la siguiente carga grande
+					// Atlas enorme: point.
 					if ((newBitmap.width * newBitmap.height * 4) / 1048576 >= GC_AFTER_BIG_MB) cpp.vm.Gc.run(true);
 					#end
 				}
@@ -404,7 +404,7 @@ class Paths
 		while (localTrackedAssets.remove(key)) {}
 	}
 
-	// Long songs: instead of decoding the whole ogg to PCM in RAM (~370 MB per track for 35 min),
+	// Long songs: instead of decoding the whole ogg to PCM in RAM
 	// open it as a streamed Vorbis file. If anything fails it falls back to the normal full decode.
 	public static var GC_AFTER_BIG_MB:Float = 64; // despues de subir a la GPU una imagen de >= 64 MB (ancho*alto*4) se corre un GC mayor. Pon un numero enorme para desactivarlo
 	static var lastBigKeys:Map<String, Bool> = new Map<String, Bool>();
