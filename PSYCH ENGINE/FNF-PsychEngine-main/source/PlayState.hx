@@ -74,9 +74,9 @@ class PlayState extends MusicBeatState
 		['...', 0.4], //From 20% to 39%
 		['Kill You', 0.5], //From 40% to 49%
 		['Fuck You', 0.6], //From 50% to 59%
-		['U Suck', 0.69], //From 60% to 68%
+		['You Suck', 0.69], //From 60% to 68%
 		['Ok', 0.7], //69%
-		['U Can Improve', 0.8], //From 70% to 79%
+		['You Can Improve', 0.8], //From 70% to 79%
 		['Good As Hell', 0.9], //From 80% to 89%
 		['DETERMINED', 1], //From 90% to 99%
 		['Perfect!!', 1] //The value on this one isn't used actually, since Perfect is always "1"
@@ -190,12 +190,12 @@ class PlayState extends MusicBeatState
 	public var healthBarSmoothTime:Float = 0.45; //seconds the bar takes to reach its target (higher = slower, try between 0.25 and 0.8)
 	var healthDisplayVel:Float = 0;
 
-	//Hold covers (HoldCover.hx): efecto sobre el strum mientras sostienes una hold note
+	//Hold Coversssssss yay
 	public var grpHoldCovers:FlxTypedGroup<HoldCover>;
 	public var playerHoldCovers:Array<HoldCover> = [];
 	public var opponentHoldCovers:Array<HoldCover> = [];
-	public var holdCoversEnabled:Bool = true; //false = sin hold covers
-	public var holdCoversOpponent:Bool = true; //false = solo los tuyos, el oponente no tiene
+	public var holdCoversEnabled:Bool = true; //false = disables them
+	public var holdCoversOpponent:Bool = true; //false = Only applies to bf
 	public var maxHealth:Float = 0; //Totally not stolen from Lullaby lol
 	public var combo:Int = 0;
 
@@ -324,7 +324,7 @@ class PlayState extends MusicBeatState
 	public static var alertVolume:Float = 1;		//Volume of alert / alertDouble / Triple / Quadruple... (0 to 1)
 	public static var invisibleAlerts:Bool = false;	//Hides the alert sprite (the sound still plays)
 	public static var alertOverhaul:Bool = false;	//Removes the inhuman-port alert vignette
-	public static var invisibleSaws:Bool = false;	//Challenges > Invisible Saws: hides the saw sprite (it still hits you)
+	public static var invisibleSaws:Bool = false;	//Challenges > Invisible Saws: hides the saw sprite 
 	public static var disableSaws:Bool = false;	//Misc > Disable Saws: no saws at all (no sprite, sound or damage)
 
 	public static function loadKBSettings():Void
@@ -342,7 +342,7 @@ class PlayState extends MusicBeatState
 		}
 	}
 
-	//Invisible Alerts: hides the PlayState alert and any Lua sprite that uses attack_alert (e.g. attack_alert_NEW from KB_Dodge.lua)
+	//Invis alerts, son why i am doing this
 	function hideAlertsIfInvisible():Void
 	{
 		if(!invisibleAlerts) return;
@@ -511,7 +511,7 @@ class PlayState extends MusicBeatState
 	var canSkipEndScreen:Bool = false; //This is set to true at the "thanks for playing" screen. Once true, in update, if enter is pressed it'll skip to the main menu.
 	var kb_attack_alert:FlxSprite;
 	var kb_attack_saw:FlxSprite;
-	var dodgeSaw:FlxSprite; //Sierra visual del tipo de nota 'Dodge Notes'
+	var dodgeSaw:FlxSprite; //Saw for the Dodge Notes'
 	public var pincer1:FlxSprite;
 	public var pincer2:FlxSprite;
 	public var pincer3:FlxSprite;
@@ -1911,10 +1911,10 @@ class PlayState extends MusicBeatState
 	// ---------------- EARLY CHARACTER SWAP ----------------
 	// If a Change Character event swaps a character at the very start of the song (time <= EARLY_SWAP_MS),
 	// load the final character directly instead of loading the original one and replacing it right away.
-	// This avoids having both big atlases in memory at the same time (the ~2.4 GB peak at "song started").
+	// This avoids having both big atlases in memory at the same time.
 	public static var EARLY_SWAP_MS:Float = 100;
 
-	// events.json can be huge (~1M chars). It is parsed ONCE per song and only the events that matter for the early swap are kept.
+	// events.json can be huge. It is parsed ONCE per song and only the events that matter for the early swap are kept.
 	static var earlyEventsSong:String = null;
 	static var earlyEventsCache:Array<Dynamic> = null;
 
@@ -1990,7 +1990,7 @@ class PlayState extends MusicBeatState
 	}
 
 	// ---------------- ON-DEMAND CHARACTERS ----------------
-	// Change Character events no longer load every character when the notes are generated (that was +3 GB at once).
+	// Change Character events no longer load every character when the notes are generated.
 	// Each character is loaded CHAR_PRELOAD_LEAD ms before its event and unloaded when the song swaps away from it.
 	public static var CHAR_PRELOAD_LEAD:Float = 4000; // ms. Raise it if the load hitch is visible, lower it to use less memory
 	// [strumTime, charType, name] for every Change Character event, sorted by time
