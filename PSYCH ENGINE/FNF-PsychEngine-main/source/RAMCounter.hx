@@ -39,7 +39,7 @@ class RAMCounter extends TextField
 		defaultTextFormat = new TextFormat("_sans", 12, color);
 		width = 300;
 		height = 20;
-		text = "RAM: ...";
+		text = "Ram Usage: ...";
 		lastTime = openfl.Lib.getTimer();
 		addEventListener(Event.ENTER_FRAME, onEnterFrame);
 	}
@@ -64,12 +64,12 @@ class RAMCounter extends TextField
 
 		var mb:Float = currentMB();
 		if(mb > peak) peak = mb;
-		text = "RAM: " + fmt(mb) + " / pico " + fmt(peak);
+		text = "Ram Usage: " + fmt(mb) + " / pico " + fmt(peak);
 	}
 
 	static function fmt(mb:Float):String
 	{
-		if(mb >= 1024) return (Math.round(mb / 1024 * 100) / 100) + " GB";
-		return Math.round(mb) + " MB";
+		if(mb >= 1024) return (Math.round(mb / 1024 * 100) / 100) + " mb";
+		return Math.round(mb) + " mb";
 	}
 }
