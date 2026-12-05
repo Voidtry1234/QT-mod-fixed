@@ -89,118 +89,7 @@ class Note extends FlxSprite
 	}
 
 
-	// ---- skins elegidas en Visuals and UI ----
-	// notas: assets/shared/images/noteShit/<nombre>.png + .xml | splashes: assets/shared/images/noteShitSplashes/<nombre>.png + .xml
-	// Una skin solo se acepta si su .xml trae TODAS las animaciones que el juego va a pedir; si no, no aparece en el selector.
-	public static inline var NOTE_FOLDER:String = 'noteShit';
-	public static inline var SPLASH_FOLDER:String = 'noteShitSplashes';
-	static inline var SKIN_ROOT:String = 'assets/shared/images/';
-
-	// '|' = alternativas (basta con que exista una)
-	static var SKIN_NOTE_FRAMES:Array<String> = [
-		'arrowUP', 'arrowDOWN', 'arrowLEFT', 'arrowRIGHT',
-		'left press', 'down press', 'up press', 'right press',
-		'left confirm', 'down confirm', 'up confirm', 'right confirm',
-		'green0', 'red0', 'blue0', 'purple0',
-		'pruple end hold|purple end hold', 'green hold end', 'red hold end', 'blue hold end',
-		'purple hold piece', 'green hold piece', 'red hold piece', 'blue hold piece'
-	];
-
-	static var SKIN_SPLASH_FRAMES:Array<String> = [
-		'note splash blue 1', 'note splash blue 2',
-		'note splash green 1', 'note splash green 2',
-		'note splash purple 1', 'note splash purple 2',
-		'note splash red 1', 'note splash red 2'
-	];
-
-	static var skinValidCache:Map<String, Bool> = new Map<String, Bool>();
-
-	static function isSkinValid(folder:String, name:String, frames:Array<String>):Bool
-	{
-		if(name == null || name.length < 1 || name == 'Default') return false;
-		if(name.indexOf('/') != -1 || name.indexOf('\\') != -1 || name.indexOf('..') != -1) return false;
-
-		var key:String = folder + '/' + name;
-		if(skinValidCache.exists(key)) return skinValidCache.get(key);
-
-		var ok:Bool = false;
-		try
-		{
-			var base:String = SKIN_ROOT + folder + '/' + name;
-			if(FileSystem.exists(base + '.png') && FileSystem.exists(base + '.xml'))
-			{
-				var xml:String = File.getContent(base + '.xml');
-				ok = true;
-				for (entry in frames)
-				{
-					var found:Bool = false;
-					for (alt in entry.split('|'))
-					{
-						// el nombre del frame tiene que EMPEZAR con el prefijo (igual que addByPrefix)
-						if(new EReg('name=["\']' + alt, '').match(xml)) { found = true; break; }
-					}
-					if(!found)
-					{
-						trace('Skin "' + key + '" descartada: falta "' + entry + '" en el xml');
-						ok = false;
-						break;
-					}
-				}
-			}
-		}
-		catch(e:Dynamic)
-		{
-			trace('No se pudo revisar la skin "' + key + '": ' + e);
-			ok = false;
-		}
-		skinValidCache.set(key, ok);
-		return ok;
-	}
-
-	// 'Default' + cada skin completa de la carpeta
-	static function listSkinFolder(folder:String, frames:Array<String>):Array<String>
-	{
-		var names:Array<String> = [];
-		var dir:String = SKIN_ROOT + folder;
-		try
-		{
-			if(FileSystem.exists(dir) && FileSystem.isDirectory(dir))
-			{
-				for (file in FileSystem.readDirectory(dir))
-				{
-					if(!file.toLowerCase().endsWith('.png')) continue;
-					var name:String = file.substr(0, file.length - 4);
-					if(!names.contains(name) && isSkinValid(folder, name, frames)) names.push(name);
-				}
-			}
-		}
-		catch(e:Dynamic) { trace('No se pudo leer ' + dir + ': ' + e); }
-		names.sort(function(a:String, b:String) return a < b ? -1 : (a > b ? 1 : 0));
-		names.insert(0, 'Default');
-		return names;
-	}
-
-	public static function listNoteSkins():Array<String> return listSkinFolder(NOTE_FOLDER, SKIN_NOTE_FRAMES);
-	public static function listSplashSkins():Array<String> return listSkinFolder(SPLASH_FOLDER, SKIN_SPLASH_FRAMES);
-
-	// textura de la skin elegida, o null si se usa la Default (o la skin no es valida / es stage pixel)
-	public static function noteSkinTexture():String
-	{
-		if(PlayState.isPixelStage) return null;
-		var name:String = ClientPrefs.noteSkinName;
-		if(!isSkinValid(NOTE_FOLDER, name, SKIN_NOTE_FRAMES)) return null;
-		return NOTE_FOLDER + '/' + name;
-	}
-
-	public static function splashSkinTexture():String
-	{
-		var name:String = ClientPrefs.splashSkinName;
-		if(!isSkinValid(SPLASH_FOLDER, name, SKIN_SPLASH_FRAMES)) return null;
-		return SPLASH_FOLDER + '/' + name;
-	}
-
 	public var noAnimation:Bool = false;
-	var customSkinLoaded:Bool = false;
 	public var hitCausesMiss:Bool = false;
 	public var distance:Float = 2000;//plan on doing scroll directions soon -bb
 
@@ -385,19 +274,10 @@ class Note extends FlxSprite
 		if(suffix == null) suffix = '';
 		
 		var skin:String = texture;
-		var useCustomSkin:Bool = false;
 		if(texture.length < 1) {
 			skin = PlayState.SONG.arrowSkin;
 			if(skin == null || skin.length < 1) {
 				skin = 'NOTE_assets';
-				//skin elegida en Visuals and UI (ya validada). Solo notas normales: Hurt/Dodge usan prefijo o textura propia
-				if(prefix.length < 1 && suffix.length < 1) {
-					var userSkin:String = noteSkinTexture();
-					if(userSkin != null) {
-						skin = userSkin;
-						useCustomSkin = true;
-					}
-				}
 			}
 		}
 
@@ -427,13 +307,10 @@ class Note extends FlxSprite
 			loadPixelNoteAnims();
 			antialiasing = false;
 		} else {
-			//si venia de una skin custom, se borran sus animaciones: con otro atlas sus indices de frame ya no sirven
-			if(customSkinLoaded) animation.destroyAnimations();
 			frames = getCachedFrames(blahblah);
 			loadNoteAnims();
 			antialiasing = ClientPrefs.globalAntialiasing;
 		}
-		customSkinLoaded = useCustomSkin;
 		if(isSustainNote) {
 			scale.y = lastScaleY;
 		}
