@@ -25,19 +25,13 @@ class NoteSplash extends FlxSprite
 		antialiasing = ClientPrefs.globalAntialiasing;
 	}
 
-	public function setupNoteSplash(x:Float, y:Float, note:Int = 0, texture:String = null, hueColor:Float = 0, satColor:Float = 0, brtColor:Float = 0) {
+	public function setupNoteSplash(x:Float, y:Float, note:Int = 0, texture:String = null, hueColor:Float = 0, satColor:Float = 0, brtColor:Float = 0, centered:Bool = false) {
 		setPosition(x - Note.swagWidth * 0.95, y - Note.swagWidth);
 		alpha = 0.6;
 
 		if(texture == null) {
 			texture = 'noteSplashes';
 			if(PlayState.SONG.splashSkin != null && PlayState.SONG.splashSkin.length > 0) texture = PlayState.SONG.splashSkin;
-		}
-
-		//skin elegida en Visuals and UI: solo reemplaza el splash normal; los splashes de cancion o de note types no se tocan
-		if(texture == 'noteSplashes') {
-			var userSplash:String = Note.splashSkinTexture();
-			if(userSplash != null) texture = userSplash;
 		}
 
 		if(textureLoaded != texture) {
@@ -51,6 +45,12 @@ class NoteSplash extends FlxSprite
 		var animNum:Int = FlxG.random.int(1, 2);
 		animation.play('note' + note + '-' + animNum, true);
 		if(animation.curAnim != null)animation.curAnim.frameRate = 24 + FlxG.random.int(-2, 2);
+
+		//centered = x,y is the CENTER of the arrow: the splash is centered on it whatever size the skin has
+		if(centered) {
+			updateHitbox();
+			setPosition(x - width / 2, y - height / 2);
+		}
 	}
 
 	function loadAnims(skin:String) {
