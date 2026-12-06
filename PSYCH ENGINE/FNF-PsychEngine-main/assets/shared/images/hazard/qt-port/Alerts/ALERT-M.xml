@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="ALERT-M.png">
+	<!-- Created with Adobe Animate version 19.2.0.405 -->
+	<!-- http://www.adobe.com/products/animate.html -->
+	<SubTexture name="AL_Left0000" x="4" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Left0001" x="262" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Left0002" x="520" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Left0003" x="778" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Left0004" x="1036" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Left0005" x="1294" y="4" width="256" height="256"/>
+	<SubTexture name="AL_Down0000" x="1552" y="4" width="378" height="277"/>
+	<SubTexture name="AL_Down0001" x="4" y="283" width="378" height="277"/>
+	<SubTexture name="AL_Down0002" x="384" y="283" width="377" height="277" frameX="0" frameY="0" frameWidth="378" frameHeight="277"/>
+	<SubTexture name="AL_Down0003" x="763" y="283" width="376" height="277" frameX="0" frameY="0" frameWidth="378" frameHeight="277"/>
+	<SubTexture name="AL_Down0004" x="1141" y="283" width="375" height="277" frameX="0" frameY="0" frameWidth="378" frameHeight="277"/>
+	<SubTexture name="AL_Down0005" x="1518" y="283" width="374" height="277" frameX="0" frameY="0" frameWidth="378" frameHeight="277"/>
+	<SubTexture name="AL_Right0000" x="4" y="562" width="507" height="351"/>
+	<SubTexture name="AL_Right0001" x="513" y="562" width="507" height="351"/>
+	<SubTexture name="AL_Right0002" x="1022" y="562" width="505" height="350" frameX="-1" frameY="-1" frameWidth="507" frameHeight="351"/>
+	<SubTexture name="AL_Right0003" x="1529" y="562" width="504" height="350" frameX="-2" frameY="-1" frameWidth="507" frameHeight="351"/>
+	<SubTexture name="AL_Right0004" x="4" y="915" width="503" height="350" frameX="-3" frameY="-1" frameWidth="507" frameHeight="351"/>
+	<SubTexture name="AL_Right0005" x="509" y="915" width="502" height="350" frameX="-4" frameY="-1" frameWidth="507" frameHeight="351"/>
+	<SubTexture name="AL_Up0000" x="1013" y="915" width="462" height="321" frameX="-4" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Up0001" x="1477" y="915" width="466" height="321" frameX="-2" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Up0002" x="4" y="1267" width="468" height="320" frameX="-1" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Up0003" x="474" y="1267" width="470" height="320" frameX="0" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Up0004" x="946" y="1267" width="320" height="320" frameX="-73" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Up0005" x="1268" y="1267" width="320" height="320" frameX="-73" frameY="0" frameWidth="470" frameHeight="321"/>
+	<SubTexture name="AL_Idle0000" x="1268" y="1267" width="320" height="320" frameX="-73" frameY="0" frameWidth="470" frameHeight="321"/>
+</TextureAtlas>
