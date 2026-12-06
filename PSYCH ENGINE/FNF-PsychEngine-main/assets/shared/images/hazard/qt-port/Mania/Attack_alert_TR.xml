@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TextureAtlas imagePath="a.png"><SubTexture name="Attack_AlertTR0000" x="0" y="0" width="232" height="206" frameX="0" frameY="0" frameWidth="232" frameHeight="206" />
+<SubTexture name="Attack_AlertTR0001" x="0" y="206" width="230" height="203" frameX="-1" frameY="-1" frameWidth="232" frameHeight="206" />
+<SubTexture name="Attack_AlertTR0002" x="230" y="206" width="230" height="203" frameX="-1" frameY="-1" frameWidth="232" frameHeight="206" />
+<SubTexture name="Attack_AlertTR0003" x="464" y="0" width="230" height="203" frameX="-1" frameY="-1" frameWidth="232" frameHeight="206" />
+<SubTexture name="Attack_AlertTR0004" x="464" y="203" width="230" height="203" frameX="-1" frameY="-1" frameWidth="232" frameHeight="206" />
+<SubTexture name="Attack_AlertTR0005" x="232" y="0" width="232" height="206" frameX="0" frameY="0" frameWidth="232" frameHeight="206" />
+</TextureAtlas>

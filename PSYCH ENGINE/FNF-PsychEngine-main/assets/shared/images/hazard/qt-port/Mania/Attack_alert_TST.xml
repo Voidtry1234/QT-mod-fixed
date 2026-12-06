@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TextureAtlas imagePath="Attack_alert_tst.png">
+<SubTexture name="mkb-attack-alert-tst0000" x="0" y="0" width="232" height="232" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+<SubTexture name="mkb-attack-alert-tst0001" x="0" y="232" width="231" height="230" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+<SubTexture name="mkb-attack-alert-tst0002" x="231" y="232" width="231" height="230" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+<SubTexture name="mkb-attack-alert-tst0003" x="464" y="0" width="231" height="230" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+<SubTexture name="mkb-attack-alert-tst0004" x="464" y="230" width="231" height="230" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+<SubTexture name="mkb-attack-alert-tst0005" x="232" y="0" width="232" height="232" frameX="0" frameY="0" frameWidth="232" frameHeight="232" />
+</TextureAtlas>
