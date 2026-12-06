@@ -145,7 +145,7 @@ class MainMenuState extends MusicBeatState
         fnfVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
         add(fnfVersion);
 
-        var qtPlusVersion:FlxText = new FlxText(0, FlxG.height - 44, 0, "QT Plus Reborn - v2.1", 12);
+        var qtPlusVersion:FlxText = new FlxText(0, FlxG.height - 44, 0, "QT Plus Reborn - v2.5", 12);
         qtPlusVersion.scrollFactor.set();
         qtPlusVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
         qtPlusVersion.x = FlxG.width - 12 - qtPlusVersion.width;
@@ -190,8 +190,8 @@ class MainMenuState extends MusicBeatState
 
         item.frames = Paths.getSparrowAtlas('mainmenu/menu_' + name);
 
-        // Los botones centrales utilizan basic / white.
-        // Achievements y Options utilizan idle / selected.
+        // e.
+        // Yoru.
         var idlePrefix:String = name + " idle";
         var selectedPrefix:String = name + " selected";
 
