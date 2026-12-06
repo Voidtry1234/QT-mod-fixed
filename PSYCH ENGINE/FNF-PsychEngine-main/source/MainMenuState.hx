@@ -144,7 +144,13 @@ class MainMenuState extends MusicBeatState
         fnfVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
         add(fnfVersion);
 
-        var qtVersion:FlxText = new FlxText(FlxG.width - 215, FlxG.height - 24, 0, "QT Mod Version - v2.2", 12);
+        var qtPlusVersion:FlxText = new FlxText(FlxG.width - 12, FlxG.height - 24, 0, "QT Plus Reborn - v1.5", 12);
+        qtPlusVersion.scrollFactor.set();
+        qtPlusVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+        qtPlusVersion.x -= qtPlusVersion.width;
+        add(qtPlusVersion);
+
+        var qtVersion:FlxText = new FlxText(FlxG.width - 215, FlxG.height - 4, 0, "QT Mod", 12);
         qtVersion.scrollFactor.set();
         qtVersion.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
         add(qtVersion);
